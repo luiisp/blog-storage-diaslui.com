@@ -263,6 +263,34 @@
     const latexJsPromise = import('https://cdn.jsdelivr.net/npm/latex.js/dist/latex.js')
       .then(({ HtmlGenerator, parse }) => ({ HtmlGenerator, parse }));
 
+    class PreviewLatexMacros {
+      static args = { rule: ['H', 'r', 'r'] };
+
+      constructor(generator) {
+        this.generator = generator;
+      }
+
+      rule(width, height) {
+        const element = this.generator.createElement('span');
+        const widthValue = /width/.test(width) ? '100%' : this.safeLength(width, '100%');
+        const heightValue = this.safeLength(height, '0.4pt');
+        element.setAttribute('aria-hidden', 'true');
+        element.style.display = 'inline-block';
+        element.style.width = widthValue;
+        element.style.height = heightValue;
+        element.style.backgroundColor = 'currentColor';
+        element.style.verticalAlign = 'middle';
+        return [element];
+      }
+
+      safeLength(value, fallback) {
+        const length = value.trim();
+        return /^[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:pt|px|mm|cm|in|em|ex|%)$/.test(length)
+          ? length
+          : fallback;
+      }
+    }
+
     function previewImage(event) {
       const file = event.target.files[0];
       if (file) {
@@ -342,6 +370,19 @@
       return source;
     }
 
+    function prepareLatexPreviewSource(source) {
+      return removeLatexCommandBlock(source, 'lstset')
+        .replace(/\\begin\s*\{\s*lstlisting\*?\s*\}(?:\s*\[[^\]]*\])?([\s\S]*?)\\end\s*\{\s*lstlisting\*?\s*\}/g, (_block, code) => {
+          const lines = code.replace(/^\r?\n/, '').replace(/\r?\n$/, '').split(/\r?\n/);
+          const delimiters = '|!+;@/:?%^~`#$&*_-=<>[](){}';
+          const renderedLines = lines.map(line => {
+            const delimiter = [...delimiters].find(candidate => !line.includes(candidate)) || '|';
+            return `\\verb${delimiter}${line || ' '}${delimiter}`;
+          });
+          return `\\begin{quote}${renderedLines.length ? `\n${renderedLines.join('\\newline\n')}\n` : ''}\\end{quote}`;
+        });
+    }
+
     function updatePreview() {
       const content = document.getElementById('postContent').value;
       const format = document.getElementById('postFormat').value;
@@ -368,14 +409,17 @@
           latexPreviewTimeout = setTimeout(async () => {
             try {
               const { HtmlGenerator, parse } = await latexJsPromise;
-              const generator = new HtmlGenerator({ hyphenate: false });
+              const generator = new HtmlGenerator({
+                hyphenate: false,
+                CustomMacros: PreviewLatexMacros
+              });
               let previewSource = ['parindent', 'parskip'].reduce((source, lengthName) => {
                 const declarationPattern = new RegExp(`\\\\newlength\\s*\\{\\s*\\\\${lengthName}\\s*\\}`);
                 const setLengthPattern = new RegExp(`(\\\\setlength\\s*\\{\\s*\\\\${lengthName}\\s*\\})`);
                 return declarationPattern.test(source) || !setLengthPattern.test(source)
                   ? source
                   : source.replace(setLengthPattern, setLength => `\\newlength{\\${lengthName}}\n${setLength}`);
-              }, removeLatexCommandBlock(content, 'lstset'));
+              }, prepareLatexPreviewSource(content));
               const hasDocumentStart = /\\begin\s*\{\s*document\s*\}/.test(previewSource);
               const hasDocumentEnd = /\\end\s*\{\s*document\s*\}/.test(previewSource);
               if (hasDocumentStart && !hasDocumentEnd) {
