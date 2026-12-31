@@ -42,6 +42,9 @@ def admin():
         title = request.form["title"]
         description = request.form["description"]
         content = request.form["content"]
+        post_format = request.form.get("format", "markdown").lower()
+        if post_format not in {"markdown", "latex"}:
+            return "Invalid post format", 400
         slug = slugify(request.form["slug"] or title)
         pinned = request.form.get("pinned") == "on"
 
@@ -55,11 +58,13 @@ def admin():
             image_path = f"/assets/images/{img_name}"
 
         today = date.today().isoformat()
-        filename = f"{today}@{post_id}.md"
+        extension = "tex" if post_format == "latex" else "md"
+        filename = f"{today}@{post_id}.{extension}"
 
         md = f"""---
 id: "{post_id}"
 filename: "{filename}"
+format: "{post_format}"
 title: "{title}"
 slug: "{slug}"
 description: "{description}"
@@ -77,6 +82,7 @@ pinned: {str(pinned).lower()}
         post_meta = {
             "id": post_id,
             "filename": filename,
+            "format": post_format,
             "title": title,
             "slug": slug,
             "description": description,
