@@ -1,0 +1,142 @@
+---
+id: "05b08c32-5c79-43f1-b86c-1e3de9ed79f7"
+filename: "2026-12-31@05b08c32-5c79-43f1-b86c-1e3de9ed79f7.tex"
+format: "latex"
+title: "Dp de Restos (Introdução)"
+slug: "dp-de-restos-introducao"
+description: "Uma pequena introdução a DP com restos."
+date: "2026-12-31"
+image: "/assets/images/dp-de-restos-introducao.jpg"
+pinned: false
+---
+
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,xcolor,listings,hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+\lstset{
+  language=C++,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue},
+  commentstyle=\color{gray},
+  breaklines=true,
+  frame=single,
+  columns=fullflexible,
+  keepspaces=true,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ç}{{\c{c}}}1 {ã}{{\~a}}1
+}
+
+\begin{document}
+
+Hoje é o último dia do ano (31/12/2026). Nessa madrugada, eu estava resolvendo um problema do CF (vou deixar o link logo mais abaixo) que, em resumo, se tratava do seguinte: dado um array, você poderia aplicar, quantas vezes quisesse, a operação de adição a qualquer elemento. O objetivo era fazer com que o produto de todos os elementos do array fosse múltiplo de $k$.
+
+Em outras palavras:
+você recebe um array $a$ qualquer e um valor $k$.
+Você pode incrementar qualquer elemento de $a$ quantas vezes quiser, mas queremos fazer isso o mínimo de vezes.
+
+O objetivo é que o produtório de todos os elementos do array $a$ seja congruente a $0 \pmod{k}$:
+\[ \prod_{i=1}^{n} a_i \equiv 0 \pmod{k} \]
+
+Quantas vezes precisaremos incrementar?
+
+Eu consegui resolver de forma trivial, porém, depois que resolvi, eu percebi uma tag de DP logo abaixo :0
+Ou seja, tinha uma outra forma mais generalizada de resolver aquilo.
+
+Entendido o objetivo? Apertem os cintos e vamos lá!
+
+\begin{quote}
+A partir de agora, para entender os conceitos que vamos utilizar, é necessário que você tenha um conhecimento (mesmo que básico) em DP e consiga entender pelo menos os problemas clássicos, tipo Knapsack. Além disso, é desejável que você saiba pelo menos o básico do teorema das congruências modulares :)
+\end{quote}
+
+\noindent\rule{\linewidth}{0.4pt}
+
+\section*{Entendendo o que nossa DP vai representar}
+
+Já entendemos o problema e sabemos que podemos resolver com uma DP, mas o que essa DP abstrata representaria? Vamos por partes.
+
+Se você terminou o ensino fundamental 1, deve lembrar que o resto de uma divisão nunca é maior ou igual ao próprio divisor, ou seja, o resto de uma divisão por $d$ vai de $0$ até $d-1$. Sabemos também que um elemento é divisível por outro quando o resto da sua divisão é zero :0. Visualizando isso como congruência modular, $x$ é divisível por $k$ quando:
+\[ x \equiv 0 \pmod{k} \]
+
+De forma similar, se $x \cdot y \equiv 0 \pmod{k}$, então $x \cdot y$ é divisível por $k$ :). Agora eu quero que você lembre daquela propriedade fundamental, que é a seguinte:
+\[ x \cdot y \equiv (x \bmod k) \cdot (y \bmod k) \pmod{k} \]
+
+Ou seja, no final das contas, os valores nem importam tanto, só os restos (que vão de $0$ a $k-1$). É isso que a nossa DP vai explorar hahah
+
+Pra ficar bem fácil de entender:
+
+$dp[i]$ vai representar o seguinte: qual o custo \textbf{MÍNIMO} que eu preciso para atingir o resto $i$?
+
+Como, quando o valor é divisível, o resto é $0$, a resposta que queremos vai estar em $dp[0]$ nos esperando.
+
+\subsection*{Caso Base}
+
+Talvez a coisa mais diferente seja o caso base disso. Geralmente, os índices zero da DP são usados para o caso base, mas, nesse caso, o caso base é o $1$, porque é o elemento neutro da multiplicação. E qual o valor? Zero, afinal não mexemos no custo dele ainda:
+\[ dp[1] = 0 \]
+
+Os outros índices vamos iniciar com $\infty$.
+
+\subsection*{Transição}
+
+A transição agora é intuitiva, já que temos em mente tudo dito anteriormente, mas é importante criar um vetor de DP adicional para evitar a repetição dos elementos. Vamos chamá-lo de \texttt{dp2}.
+
+Para cada elemento $x$, a gente vai percorrer $k$ valores (de $0$ até $k-1$), e isso vão ser os possíveis produtos $y$ que vamos combinar com o nosso valor atual (lembra da propriedade das congruências). Se esse valor é infinito na DP, não faz sentido prosseguir com ele (pois ele nem foi alcançado ainda), mas, se ele existe, então vamos continuar com ele.
+
+Fazemos um outro loop que vai novamente percorrer $k$ valores e vai indicar a seguinte coisa: ok, estamos multiplicando ($x$ e $y$), mas e a quantidade de incrementos? Esse loop vai representar essa quantidade, vamos chamá-la de $u$ (e só precisa ser $k$ valores, pois tudo vai se repetir, porque se trata de aritmética modular).
+
+Depois é só calcular o resto que conseguimos obter:
+\[ r = \big(y \cdot (x + u)\big) \bmod k \]
+
+E fazer:
+\[ dp2[r] = \min\big(dp2[r],\; dp[y] + u\big) \]
+
+Ah, e lembra de atualizar a DP global depois disso tudo :)
+
+Depois é só buscar tua resposta em $dp[0]$ :00
+
+\section*{Implementação}
+
+A implementação fica assim:
+
+\begin{lstlisting}
+int n, k; cin >> n >> k;
+vi dp(k, INF);
+dp[1] = 0; 
+
+rep(i,0,n){
+   int x; cin >> x;
+   vi dp2(k, INF);
+   // testando todos os possíveis produtos y * x
+   // lembra que (y*x) mod k é congruente com ((y mod k) * (x mod k)) mod k
+   rep(y,0,k){
+      if (dp[y] == INF) continue;
+
+      rep(c, 0, k){
+         //   (atual + custo)  * um y qualquer
+         //   inclusive 1 !!! g e n i a l
+         int ax = (y * ((x + c) % k)) % k;
+         int cost = c + dp[y];
+         dp2[ax] = min(
+               cost,
+               dp2[ax]
+               );
+      }
+   }
+
+   dp = dp2;
+}
+
+cout << dp[0] << endl;
+\end{lstlisting}
+
+\section*{Sua vez:}
+
+O problema que eu citei era o: \url{https://codeforces.com/contest/1883/problem/C}
+
+RESOLVA!!!!!!!!!!!!!
+
+\end{document}

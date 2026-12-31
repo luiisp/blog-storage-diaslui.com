@@ -1,5 +1,16 @@
 [
   {
+    "id": "05b08c32-5c79-43f1-b86c-1e3de9ed79f7",
+    "filename": "2026-12-31@05b08c32-5c79-43f1-b86c-1e3de9ed79f7.tex",
+    "format": "latex",
+    "title": "Dp de Restos (Introdução)",
+    "slug": "dp-de-restos-introducao",
+    "description": "Uma pequena introdução a DP com restos.",
+    "date": "2026-12-31",
+    "image": "/assets/images/dp-de-restos-introducao.jpg",
+    "pinned": false
+  },
+  {
     "id": "d4d2b24f-e6da-43ed-874d-50ff16b09f36",
     "filename": "2026-12-08@d4d2b24f-e6da-43ed-874d-50ff16b09f36.md",
     "format": "markdown",
@@ -19,17 +30,6 @@
     "description": "A short reflexion about AI, life and things you can make",
     "date": "2026-06-07",
     "image": "/assets/images/life-can-t-stop-what-is-life-without-movement-ai-era-manifest.jpg",
-    "pinned": false
-  },
-  {
-    "id": "852f0e3b-82ed-423e-a88c-8914240ea5d2",
-    "filename": "2026-01-15@852f0e3b-82ed-423e-a88c-8914240ea5d2.md",
-    "format": "markdown",
-    "title": "Como e por que este blog surgiu.",
-    "slug": "como-esse-blog-surgiu-complexidade-overengineering-consciencia-e-deixar-acontecer",
-    "description": "Nesse post vou contar um pouco de como esse blog surgiu além de acontecimentos que moldaram a estrutura dele hoje em dia.",
-    "date": "2026-01-15",
-    "image": "/assets/images/como-esse-blog-surgiu-complexidade-overengineering-consciencia-e-deixar-acontecer.jpg",
     "pinned": false
   }
 ]
