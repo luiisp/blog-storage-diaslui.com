@@ -7,6 +7,7 @@
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/latex.js/dist/latex.umd.cjs"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -45,6 +46,14 @@
 
     .markdown-preview {
       line-height: 1.7;
+    }
+
+    .latex-preview {
+      background: #fff;
+      color: #171717;
+      min-height: 8rem;
+      overflow-x: auto;
+      padding: 1.5rem;
     }
 
     .markdown-preview h1 {
@@ -250,6 +259,8 @@
   <script>
     tags = [];
     let currentImagePreview = null;
+    let latexPreviewTimeout = null;
+    let latexPreviewAssetsLoaded = false;
 
     function previewImage(event) {
       const file = event.target.files[0];
@@ -318,6 +329,8 @@
       const textarea = document.getElementById('postContent');
       const isLatex = format === 'latex';
 
+      clearTimeout(latexPreviewTimeout);
+
       label.textContent = isLatex ? 'Content (LaTeX)' : 'Content (Markdown)';
       textarea.placeholder = isLatex
         ? '\\documentclass{article}\n\\begin{document}\nYour LaTeX content here.\n\\end{document}'
@@ -325,13 +338,39 @@
 
       if (content.trim()) {
         if (isLatex) {
-          const source = document.createElement('pre');
-          source.textContent = content;
-          preview.replaceChildren(source);
+          preview.classList.add('latex-preview');
+          preview.replaceChildren();
+          const status = document.createElement('p');
+          status.textContent = 'Rendering LaTeX preview...';
+          preview.append(status);
+
+          latexPreviewTimeout = setTimeout(() => {
+            try {
+              const generator = new latexjs.HtmlGenerator({ hyphenate: false });
+              latexjs.parse(content, { generator });
+
+              if (!latexPreviewAssetsLoaded) {
+                document.head.appendChild(
+                  generator.stylesAndScripts('https://cdn.jsdelivr.net/npm/latex.js/dist/')
+                );
+                latexPreviewAssetsLoaded = true;
+              }
+
+              preview.replaceChildren(generator.domFragment());
+              generator.applyLengthsAndGeometryToDom(preview);
+            } catch (error) {
+              const message = document.createElement('p');
+              message.className = 'text-red-600';
+              message.textContent = `LaTeX preview error: ${error.message}`;
+              preview.replaceChildren(message);
+            }
+          }, 250);
         } else {
+          preview.classList.remove('latex-preview');
           preview.innerHTML = marked.parse(content);
         }
       } else {
+        preview.classList.remove('latex-preview');
         preview.innerHTML = '<p class="text-slate-400 dark:text-slate-500 italic">O preview aparecerá aqui conforme você digita...</p>';
       }
     }
