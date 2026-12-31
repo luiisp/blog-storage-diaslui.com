@@ -370,8 +370,35 @@
       return source;
     }
 
+    function normalizeLatexPreviewSpacing(source) {
+      let normalized = '';
+      for (let index = 0; index < source.length;) {
+        if (source.startsWith('\\verb', index)) {
+          let delimiterIndex = index + 5;
+          if (source[delimiterIndex] === '*') delimiterIndex += 1;
+          const delimiter = source[delimiterIndex];
+          const closingIndex = delimiter ? source.indexOf(delimiter, delimiterIndex + 1) : -1;
+          if (closingIndex !== -1) {
+            normalized += source.slice(index, closingIndex + 1);
+            index = closingIndex + 1;
+            continue;
+          }
+        }
+
+        if (source.startsWith('\\;', index)) {
+          normalized += '\\,';
+          index += 2;
+          continue;
+        }
+
+        normalized += source[index];
+        index += 1;
+      }
+      return normalized;
+    }
+
     function prepareLatexPreviewSource(source) {
-      return removeLatexCommandBlock(source, 'lstset')
+      return normalizeLatexPreviewSpacing(removeLatexCommandBlock(source, 'lstset')
         .replace(/\\begin\s*\{\s*lstlisting\*?\s*\}(?:\s*\[[^\]]*\])?([\s\S]*?)\\end\s*\{\s*lstlisting\*?\s*\}/g, (_block, code) => {
           const lines = code.replace(/^\r?\n/, '').replace(/\r?\n$/, '').split(/\r?\n/);
           const delimiters = '|!+;@/:?%^~`#$&*_-=<>[](){}';
@@ -380,7 +407,7 @@
             return `\\verb${delimiter}${line || ' '}${delimiter}`;
           });
           return `\\begin{quote}${renderedLines.length ? `\n${renderedLines.join('\\newline\n')}\n` : ''}\\end{quote}`;
-        });
+        }));
     }
 
     function updatePreview() {
