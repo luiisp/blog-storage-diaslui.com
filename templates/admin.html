@@ -7,7 +7,6 @@
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/latex.js/dist/latex.umd.cjs"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -261,6 +260,8 @@
     let currentImagePreview = null;
     let latexPreviewTimeout = null;
     let latexPreviewAssetsLoaded = false;
+    const latexJsPromise = import('https://cdn.jsdelivr.net/npm/latex.js/dist/latex.js')
+      .then(({ HtmlGenerator, parse }) => ({ HtmlGenerator, parse }));
 
     function previewImage(event) {
       const file = event.target.files[0];
@@ -344,10 +345,11 @@
           status.textContent = 'Rendering LaTeX preview...';
           preview.append(status);
 
-          latexPreviewTimeout = setTimeout(() => {
+          latexPreviewTimeout = setTimeout(async () => {
             try {
-              const generator = new latexjs.HtmlGenerator({ hyphenate: false });
-              latexjs.parse(content, { generator });
+              const { HtmlGenerator, parse } = await latexJsPromise;
+              const generator = new HtmlGenerator({ hyphenate: false });
+              parse(content, { generator });
 
               if (!latexPreviewAssetsLoaded) {
                 document.head.appendChild(
