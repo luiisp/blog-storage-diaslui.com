@@ -322,6 +322,26 @@
       renderTags();
     }
 
+    function removeLatexCommandBlock(source, commandName) {
+      const commandPattern = new RegExp(`\\\\${commandName}\\s*\\{`);
+      const match = commandPattern.exec(source);
+      if (!match) return source;
+
+      const openBrace = source.indexOf('{', match.index);
+      let depth = 0;
+      for (let index = openBrace; index < source.length; index += 1) {
+        if (source[index] === '\\') {
+          index += 1;
+        } else if (source[index] === '{') {
+          depth += 1;
+        } else if (source[index] === '}' && --depth === 0) {
+          return source.slice(0, match.index) + source.slice(index + 1);
+        }
+      }
+
+      return source;
+    }
+
     function updatePreview() {
       const content = document.getElementById('postContent').value;
       const format = document.getElementById('postFormat').value;
@@ -349,11 +369,18 @@
             try {
               const { HtmlGenerator, parse } = await latexJsPromise;
               const generator = new HtmlGenerator({ hyphenate: false });
-              const declaresParindent = /\\newlength\s*\{\s*\\parindent\s*\}/.test(content);
-              const usesParindent = /\\setlength\s*\{\s*\\parindent\s*\}/.test(content);
-              const previewSource = usesParindent && !declaresParindent
-                ? content.replace(/(\\setlength\s*\{\s*\\parindent\s*\})/, '\\newlength{\\parindent}\n$1')
-                : content;
+              let previewSource = ['parindent', 'parskip'].reduce((source, lengthName) => {
+                const declarationPattern = new RegExp(`\\\\newlength\\s*\\{\\s*\\\\${lengthName}\\s*\\}`);
+                const setLengthPattern = new RegExp(`(\\\\setlength\\s*\\{\\s*\\\\${lengthName}\\s*\\})`);
+                return declarationPattern.test(source) || !setLengthPattern.test(source)
+                  ? source
+                  : source.replace(setLengthPattern, setLength => `\\newlength{\\${lengthName}}\n${setLength}`);
+              }, removeLatexCommandBlock(content, 'lstset'));
+              const hasDocumentStart = /\\begin\s*\{\s*document\s*\}/.test(previewSource);
+              const hasDocumentEnd = /\\end\s*\{\s*document\s*\}/.test(previewSource);
+              if (hasDocumentStart && !hasDocumentEnd) {
+                previewSource += '\n\\end{document}';
+              }
               parse(previewSource, { generator });
 
               if (!latexPreviewAssetsLoaded) {
