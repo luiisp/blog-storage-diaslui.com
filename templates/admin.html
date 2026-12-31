@@ -349,7 +349,12 @@
             try {
               const { HtmlGenerator, parse } = await latexJsPromise;
               const generator = new HtmlGenerator({ hyphenate: false });
-              parse(content, { generator });
+              const declaresParindent = /\\newlength\s*\{\s*\\parindent\s*\}/.test(content);
+              const usesParindent = /\\setlength\s*\{\s*\\parindent\s*\}/.test(content);
+              const previewSource = usesParindent && !declaresParindent
+                ? content.replace(/(\\setlength\s*\{\s*\\parindent\s*\})/, '\\newlength{\\parindent}\n$1')
+                : content;
+              parse(previewSource, { generator });
 
               if (!latexPreviewAssetsLoaded) {
                 document.head.appendChild(
